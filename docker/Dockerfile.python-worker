@@ -1,0 +1,32 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy Python SDK
+COPY turbine-py/ /app/turbine-py/
+
+# Install turbine-py with worker dependencies
+RUN pip install --no-cache-dir -e /app/turbine-py[worker]
+
+# Copy example tasks (optional - customize for your needs)
+COPY examples/django-app/tasks/ /app/tasks/
+
+# Create non-root user
+RUN useradd -m -u 1000 turbine && \
+    chown -R turbine:turbine /app
+
+USER turbine
+
+# Default command
+CMD ["turbine", "worker", \
+     "--broker-url", "${TURBINE_BROKER_URL}", \
+     "--backend-url", "${TURBINE_BACKEND_URL}", \
+     "--queues", "default,emails,processing", \
+     "--concurrency", "4", \
+     "--log-level", "INFO"]

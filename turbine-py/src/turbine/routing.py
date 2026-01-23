@@ -5,6 +5,8 @@ import hashlib
 from typing import Any, Callable
 from enum import Enum
 
+from turbine.result import AsyncResult
+
 logger = logging.getLogger(__name__)
 
 

@@ -1,0 +1,115 @@
+version: '3.8'
+
+services:
+  # Redis - Message broker and result backend
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - turbine-network
+
+  # Turbine Server - gRPC and REST API
+  turbine-server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    ports:
+      - "50051:50051"  # gRPC
+      - "8080:8080"    # REST API
+      - "9090:9090"    # Prometheus metrics
+    environment:
+      - TURBINE_BROKER_URL=redis://redis:6379
+      - TURBINE_BACKEND_URL=redis://redis:6379
+      - TURBINE_LOG_LEVEL=info
+      - TURBINE_PROMETHEUS_PORT=9090
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - turbine-network
+    restart: unless-stopped
+
+  # Turbine Python Worker
+  turbine-worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.python-worker
+    environment:
+      - TURBINE_BROKER_URL=redis://redis:6379
+      - TURBINE_BACKEND_URL=redis://redis:6379
+      - TURBINE_SERVER=turbine-server:50051
+    depends_on:
+      - redis
+      - turbine-server
+    networks:
+      - turbine-network
+    restart: unless-stopped
+    deploy:
+      replicas: 2  # Run 2 worker instances
+
+  # Dashboard UI (Svelte)
+  dashboard:
+    build:
+      context: dashboard
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_URL=http://localhost:8080/api
+    depends_on:
+      - turbine-server
+    networks:
+      - turbine-network
+    restart: unless-stopped
+
+  # Optional: Prometheus for metrics
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - turbine-network
+    profiles:
+      - monitoring
+
+  # Optional: Grafana for dashboards
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_USER=admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana:/etc/grafana/provisioning/dashboards
+    depends_on:
+      - prometheus
+    networks:
+      - turbine-network
+    profiles:
+      - monitoring
+
+networks:
+  turbine-network:
+    driver: bridge
+
+volumes:
+  redis-data:
+  prometheus-data:
+  grafana-data:
