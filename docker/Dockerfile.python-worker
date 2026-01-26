@@ -23,10 +23,10 @@ RUN useradd -m -u 1000 turbine && \
 
 USER turbine
 
-# Default command
-CMD ["turbine", "worker", \
-     "--broker-url", "${TURBINE_BROKER_URL}", \
-     "--backend-url", "${TURBINE_BACKEND_URL}", \
-     "--queues", "default,emails,processing", \
-     "--concurrency", "4", \
-     "--log-level", "INFO"]
+# Default command (use shell form for env var expansion)
+CMD turbine worker \
+     --broker-url ${TURBINE_BROKER_URL} \
+     --backend-url ${TURBINE_BACKEND_URL} \
+     --queues default,emails,processing \
+     --concurrency 4 \
+     --log-level INFO

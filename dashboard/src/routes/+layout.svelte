@@ -4,8 +4,18 @@
 	import { events } from '$lib/stores/events';
 	import { onMount, onDestroy } from 'svelte';
 
+	let isConnected = false;
+
+	// Subscribe to connected state
+	events.connected.subscribe(value => {
+		console.log('[Layout] Connected state changed to:', value);
+		isConnected = value;
+	});
+
 	onMount(() => {
+		console.log('[Dashboard] Connecting to SSE...');
 		events.connect();
+		console.log('[Dashboard] Connect called');
 	});
 
 	onDestroy(() => {
@@ -48,9 +58,9 @@
 
 		<div class="p-4 border-t border-gray-700">
 			<div class="flex items-center space-x-2">
-				<div class="w-2 h-2 rounded-full {$events.connected ? 'bg-green-500' : 'bg-red-500'}"></div>
+				<div class="w-2 h-2 rounded-full {isConnected ? 'bg-green-500' : 'bg-red-500'}"></div>
 				<span class="text-sm text-gray-400">
-					{$events.connected ? 'Connected' : 'Disconnected'}
+					{isConnected ? 'Connected' : 'Disconnected'}
 				</span>
 			</div>
 		</div>

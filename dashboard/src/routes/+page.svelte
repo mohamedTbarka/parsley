@@ -31,9 +31,7 @@
 		return () => clearInterval(interval);
 	});
 
-	$: successRate = overview
-		? overview.tasks.success / (overview.tasks.success + overview.tasks.failed) * 100
-		: 0;
+	$: successRate = 0; // Success rate not available in current API
 </script>
 
 <svelte:head>
@@ -61,31 +59,30 @@
 		<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
 			<StatCard
 				title="Pending Tasks"
-				value={overview.tasks.pending}
+				value={overview.total_pending}
 				subtitle="Waiting in queues"
-				trend={overview.tasks.pending > 100 ? 'up' : 'stable'}
+				trend={overview.total_pending > 100 ? 'up' : 'stable'}
 				color="blue"
 			/>
 
 			<StatCard
-				title="Running Tasks"
-				value={overview.tasks.running}
-				subtitle="Currently processing"
+				title="Processing Tasks"
+				value={overview.total_processing}
+				subtitle="Currently running"
 				color="yellow"
 			/>
 
 			<StatCard
-				title="Success Rate"
-				value={`${successRate.toFixed(1)}%`}
-				subtitle="Task completion rate"
-				trend={successRate > 95 ? 'up' : 'down'}
-				color={successRate > 95 ? 'green' : 'red'}
+				title="Total Queues"
+				value={overview.total_queues}
+				subtitle="Active queues"
+				color="green"
 			/>
 
 			<StatCard
 				title="Active Workers"
-				value={overview.workers.active}
-				subtitle="Out of {overview.workers.total} total"
+				value={overview.online_workers}
+				subtitle="Out of {overview.total_workers} total"
 				color="purple"
 			/>
 		</div>
@@ -100,35 +97,35 @@
 			<div class="card">
 				<h2 class="text-lg font-semibold mb-4">Task States</h2>
 				<TaskStatesChart
-					success={overview.tasks.success}
-					failed={overview.tasks.failed}
-					pending={overview.tasks.pending}
-					running={overview.tasks.running}
+					success={0}
+					failed={overview.total_dlq}
+					pending={overview.total_pending}
+					running={overview.total_processing}
 				/>
 			</div>
 		</div>
 
 		<!-- Queue Summary -->
 		<div class="card">
-			<h2 class="text-lg font-semibold mb-4">Queue Summary</h2>
+			<h2 class="text-lg font-semibold mb-4">System Summary</h2>
 			<div class="grid grid-cols-3 gap-4 text-center">
 				<div>
 					<div class="text-3xl font-bold text-primary-600">
-						{overview.queues.total}
+						{overview.total_queues}
 					</div>
 					<div class="text-sm text-gray-600 mt-1">Total Queues</div>
 				</div>
 				<div>
 					<div class="text-3xl font-bold text-green-600">
-						{overview.queues.active}
+						{overview.total_workers}
 					</div>
-					<div class="text-sm text-gray-600 mt-1">Active Queues</div>
+					<div class="text-sm text-gray-600 mt-1">Total Workers</div>
 				</div>
 				<div>
 					<div class="text-3xl font-bold text-blue-600">
-						{overview.throughput.tasks_per_second.toFixed(1)}
+						{overview.tasks_per_minute.toFixed(1)}
 					</div>
-					<div class="text-sm text-gray-600 mt-1">Tasks/Second</div>
+					<div class="text-sm text-gray-600 mt-1">Tasks/Minute</div>
 				</div>
 			</div>
 		</div>

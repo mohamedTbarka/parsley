@@ -61,10 +61,10 @@ services:
     build:
       context: dashboard
       dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=/api
     ports:
       - "3000:80"
-    environment:
-      - VITE_API_URL=http://localhost:8080/api
     depends_on:
       - turbine-server
     networks:
